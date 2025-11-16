@@ -1,0 +1,52 @@
+#include <Arduino.h>
+#include <Servo.h>
+
+#define PIN_IR A0
+
+int compare_uint(const void *a, const void *b) {
+    return (*(unsigned int*)a - *(unsigned int*)b);
+}
+
+unsigned int ir_sensor_filtered(unsigned int n, float position, int verbose) {
+    unsigned int *ir_val = (unsigned int *)malloc(sizeof(unsigned int) * n);
+    if (!ir_val) return 0;
+
+    for (int i = 0; i < n; i++) {
+        ir_val[i] = analogRead(PIN_IR);
+        if (verbose == 1) {
+            Serial.print(" ");
+            Serial.print(ir_val[i]);
+        }
+    }
+
+    if (verbose == 1) Serial.print(" => ");
+
+    qsort(ir_val, n, sizeof(unsigned int), compare_uint);
+
+    unsigned int index = (unsigned int)(n * position);
+    if (index >= n) index = n - 1;
+
+    unsigned int ret = ir_val[index];
+
+    if (verbose == 1) {
+        for (int i = 0; i < n; i++) {
+            Serial.print(" ");
+            Serial.print(ir_val[i]);
+        }
+        Serial.print(" :: ");
+        Serial.println(ret);
+    }
+
+    free(ir_val);
+    return ret;
+}
+
+void setup() {
+    Serial.begin(57600);
+    delay(500);
+}
+
+void loop() {
+    unsigned int filtered = ir_sensor_filtered(10, 0.5, 1);
+    delay(200);
+}
